@@ -1,0 +1,1111 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#FF6B9D">
+<title>La Calcolatrice Rotta</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --pink: #FF6B9D;
+    --pink-light: #FFF0FA;
+    --pink-border: #FFB3D9;
+    --purple: #6B4FA8;
+    --purple-light: #DDD0FF;
+    --purple-bg: #F0EAFF;
+    --yellow: #F5C842;
+    --yellow-bg: #FFF8E1;
+    --yellow-dk: #8B6914;
+    --green: #6DC47F;
+    --green-light: #F0FBF3;
+    --green-border: #A8DFB0;
+    --orange: #FF9F5A;
+    --orange-dk: #C87030;
+    --white: #FFFFFF;
+    --dark: #3A2870;
+    --gray-bg: #F2F2F2;
+    --gray-border: #CCCCCC;
+    --red: #E74C3C;
+    --amber: #E07A00;
+    --bg: #FDF6FF;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    height: 100%;
+    width: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    font-family: 'Nunito', sans-serif;
+    color: var(--dark);
+  }
+
+  /* ── SCREENS ── */
+  .screen {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--bg);
+    transition: transform 0.38s cubic-bezier(0.4,0,0.2,1), opacity 0.38s ease;
+  }
+  .screen.hidden-left  { transform: translateX(-100%); opacity: 0; pointer-events: none; }
+  .screen.hidden-right { transform: translateX(100%);  opacity: 0; pointer-events: none; }
+  .screen.active       { transform: translateX(0);      opacity: 1; }
+
+  /* ── SCREEN 1: MENU ── */
+  #screen-menu {
+    padding: 0;
+    align-items: stretch;
+    justify-content: flex-start;
+  }
+
+  .menu-header {
+    background: var(--pink);
+    padding: 40px 24px 32px;
+    text-align: center;
+    border-radius: 0 0 32px 32px;
+    flex-shrink: 0;
+  }
+  .menu-logo {
+    font-size: 13px;
+    font-weight: 800;
+    color: rgba(255,255,255,0.8);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  .menu-title {
+    font-family: 'Fredoka One', cursive;
+    font-size: 34px;
+    color: var(--white);
+    line-height: 1.1;
+    margin-bottom: 6px;
+  }
+  .menu-sub {
+    font-size: 13px;
+    color: rgba(255,255,255,0.85);
+    font-weight: 700;
+  }
+  .menu-emoji {
+    font-size: 52px;
+    margin-bottom: 8px;
+    display: block;
+  }
+
+  .menu-body {
+    flex: 1;
+    padding: 24px 20px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .section-title {
+    font-size: 11px;
+    font-weight: 900;
+    color: var(--purple);
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    margin-bottom: 10px;
+  }
+
+  /* livelli */
+  .level-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .level-card {
+    background: var(--white);
+    border-radius: 18px;
+    border: 2.5px solid var(--purple-light);
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s, transform 0.1s;
+    position: relative;
+  }
+  .level-card:active { transform: scale(0.97); }
+  .level-card.selected {
+    border-color: var(--purple);
+    background: var(--purple-bg);
+  }
+  .level-card.selected::after {
+    content: '✓';
+    position: absolute;
+    right: 16px;
+    font-family: 'Fredoka One', cursive;
+    font-size: 20px;
+    color: var(--purple);
+  }
+  .level-icon {
+    font-size: 32px;
+    flex-shrink: 0;
+  }
+  .level-info {}
+  .level-name {
+    font-family: 'Fredoka One', cursive;
+    font-size: 20px;
+    color: var(--dark);
+    line-height: 1;
+    margin-bottom: 3px;
+  }
+  .level-desc {
+    font-size: 12px;
+    color: #888;
+    font-weight: 700;
+  }
+
+  /* range pills */
+  .range-pills {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+  .range-pill {
+    background: var(--white);
+    border: 2.5px solid var(--purple-light);
+    border-radius: 14px;
+    padding: 12px 4px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .range-pill:active { transform: scale(0.95); }
+  .range-pill.selected {
+    background: var(--purple);
+    border-color: var(--purple);
+  }
+  .range-pill-num {
+    font-family: 'Fredoka One', cursive;
+    font-size: 22px;
+    color: var(--purple);
+    display: block;
+  }
+  .range-pill.selected .range-pill-num { color: var(--white); }
+  .range-pill-lbl {
+    font-size: 9px;
+    font-weight: 800;
+    color: #AAA;
+    display: block;
+    margin-top: 1px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .range-pill.selected .range-pill-lbl { color: rgba(255,255,255,0.8); }
+
+  .start-btn {
+    width: 100%;
+    padding: 18px;
+    border-radius: 20px;
+    border: none;
+    background: var(--orange);
+    color: var(--white);
+    font-family: 'Fredoka One', cursive;
+    font-size: 22px;
+    cursor: pointer;
+    box-shadow: 0 5px 0 var(--orange-dk);
+    transition: transform 0.1s, box-shadow 0.1s;
+    margin-top: 4px;
+  }
+  .start-btn:active { transform: translateY(5px); box-shadow: none; }
+
+  .score-preview {
+    display: flex;
+    gap: 10px;
+  }
+  .score-box-mini {
+    flex: 1;
+    background: var(--white);
+    border-radius: 14px;
+    border: 2px solid var(--purple-light);
+    padding: 10px;
+    text-align: center;
+  }
+  .score-box-mini-lbl {
+    font-size: 9px;
+    font-weight: 900;
+    color: var(--purple);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    display: block;
+  }
+  .score-box-mini-val {
+    font-family: 'Fredoka One', cursive;
+    font-size: 26px;
+    color: var(--dark);
+    display: block;
+  }
+
+  /* ── SCREEN 2: GAME ── */
+  #screen-game {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .game-topbar {
+    background: var(--pink);
+    padding: 14px 16px 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+    border-radius: 0 0 24px 24px;
+  }
+  .back-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.25);
+    border: none;
+    color: var(--white);
+    font-size: 20px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .topbar-info { flex: 1; text-align: center; }
+  .topbar-target-lbl {
+    font-size: 10px;
+    font-weight: 800;
+    color: rgba(255,255,255,0.8);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .topbar-target {
+    font-family: 'Fredoka One', cursive;
+    font-size: 38px;
+    color: var(--white);
+    line-height: 1;
+  }
+  .topbar-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+  }
+  .topbar-score {
+    background: rgba(255,255,255,0.25);
+    border-radius: 10px;
+    padding: 4px 10px;
+    font-family: 'Fredoka One', cursive;
+    font-size: 16px;
+    color: var(--white);
+  }
+  .topbar-badge {
+    font-size: 9px;
+    font-weight: 800;
+    color: rgba(255,255,255,0.75);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .game-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 12px 14px;
+    gap: 10px;
+    overflow: hidden;
+  }
+
+  /* broken + solutions row */
+  .info-row {
+    display: flex;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+
+  .broken-mini {
+    background: var(--yellow-bg);
+    border-radius: 14px;
+    border: 2px dashed var(--yellow);
+    padding: 8px 10px;
+    flex-shrink: 0;
+    min-width: 0;
+  }
+  .broken-mini-lbl {
+    font-size: 9px;
+    font-weight: 900;
+    color: var(--yellow-dk);
+    margin-bottom: 5px;
+    white-space: nowrap;
+  }
+  .broken-pills-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .broken-pill-sm {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: #EBEBEB;
+    border: 2px dashed #CCCCCC;
+    color: #999;
+    font-family: 'Fredoka One', cursive;
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+  .broken-pill-sm::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 8%;
+    width: 84%;
+    height: 2px;
+    background: #FF6B6B;
+    transform: translateY(-50%) rotate(-20deg);
+  }
+
+  .sols-mini {
+    flex: 1;
+    background: var(--white);
+    border-radius: 14px;
+    border: 2px solid var(--purple-light);
+    padding: 8px 10px;
+    min-width: 0;
+  }
+  .sols-mini-lbl {
+    font-size: 9px;
+    font-weight: 900;
+    color: var(--purple);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    margin-bottom: 5px;
+  }
+  .sol-dots {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 5px;
+  }
+  .sol-dot {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 2.5px dashed var(--purple-light);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Fredoka One', cursive;
+    font-size: 13px;
+    color: var(--purple-light);
+    transition: all 0.3s;
+    flex-shrink: 0;
+  }
+  .sol-dot.done {
+    background: var(--green);
+    border-color: var(--green);
+    color: var(--white);
+  }
+  .prog-bar-wrap {
+    background: #EEE;
+    border-radius: 20px;
+    height: 5px;
+    overflow: hidden;
+  }
+  .prog-bar {
+    height: 5px;
+    border-radius: 20px;
+    background: var(--green);
+    width: 0%;
+    transition: width 0.4s;
+  }
+
+  /* sol list compact */
+  .sol-list {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+  .sol-row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 10px;
+    border-radius: 10px;
+    border: 2px dashed var(--purple-light);
+    background: #FAFAFA;
+    min-height: 34px;
+  }
+  .sol-row.filled {
+    border-style: solid;
+    border-color: var(--green-border);
+    background: var(--green-light);
+  }
+  .sol-n {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #E8E0FF;
+    color: var(--purple);
+    font-family: 'Fredoka One', cursive;
+    font-size: 11px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .sol-row.filled .sol-n { background: var(--green); color: var(--white); }
+  .sol-expr-txt {
+    font-family: 'Fredoka One', cursive;
+    font-size: 12px;
+    color: var(--dark);
+    flex: 1;
+    word-break: break-all;
+  }
+  .sol-empty-txt {
+    font-size: 11px;
+    color: #CCC;
+    font-weight: 700;
+    flex: 1;
+  }
+  .sol-chk { font-size: 14px; color: var(--green); }
+
+  /* ── DISPLAY ── */
+  .calc-display {
+    background: #FFF3D4;
+    border-radius: 16px;
+    border: 2.5px solid var(--yellow);
+    padding: 10px 14px;
+    flex-shrink: 0;
+  }
+  .disp-expr {
+    font-size: 11px;
+    color: #B8941A;
+    font-weight: 700;
+    text-align: right;
+    min-height: 14px;
+    word-break: break-all;
+  }
+  .disp-val {
+    font-family: 'Fredoka One', cursive;
+    font-size: 40px;
+    color: var(--dark);
+    text-align: right;
+    line-height: 1;
+    word-break: break-all;
+    transition: color 0.2s;
+  }
+
+  /* ── KEYPAD ── */
+  .keypad {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    flex-shrink: 0;
+    padding-bottom: 8px;
+  }
+  .key {
+    height: 60px;
+    border-radius: 16px;
+    border: none;
+    font-family: 'Fredoka One', cursive;
+    font-size: 24px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    transition: transform 0.08s, box-shadow 0.08s;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .key:active { transform: translateY(4px) !important; box-shadow: none !important; }
+
+  .key-num   { background: #FFFFFF; color: #5A3FA0; border: 2.5px solid #C8B8FF; box-shadow: 0 5px 0 #B0A0EE; }
+  .key-op    { background: #FFF0B0; color: #7A5800; border: 2.5px solid #E8C800; box-shadow: 0 5px 0 #C8A800; }
+  .key-eq    { background: #FF8FAB; color: #FFFFFF; border: 2.5px solid #FF5090; box-shadow: 0 5px 0 #CC3070; grid-column: span 2; }
+  .key-clear { background: #FFE8E8; color: #CC3333; border: 2.5px solid #FFAAAA; box-shadow: 0 5px 0 #FFAAAA; }
+  .key-del   { background: #FFE8E8; color: #CC3333; border: 2.5px solid #FFAAAA; box-shadow: 0 5px 0 #FFAAAA; font-size: 20px; }
+  .key-brk   { background: #F0F0F0; color: #AAAAAA; border: 2px dashed #CCCCCC; box-shadow: 0 2px 0 #CCCCCC; cursor: not-allowed; }
+  .key-brk::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(-45deg, transparent, transparent 5px, rgba(170,170,170,0.15) 5px, rgba(170,170,170,0.15) 6px);
+    border-radius: 14px;
+    pointer-events: none;
+  }
+  .key-new {
+    background: var(--orange);
+    color: var(--white);
+    border: 2.5px solid var(--orange-dk);
+    box-shadow: 0 5px 0 var(--orange-dk);
+    font-size: 18px;
+    grid-column: span 4;
+    height: 52px;
+    border-radius: 16px;
+    font-family: 'Fredoka One', cursive;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 0.08s, box-shadow 0.08s;
+  }
+  .key-new:active { transform: translateY(4px); box-shadow: none; }
+
+  /* ── SUCCESS OVERLAY ── */
+  .success-overlay {
+    display: none;
+    position: absolute;
+    inset: 0;
+    background: rgba(60,20,100,0.55);
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 24px;
+  }
+  .success-overlay.show { display: flex; }
+  .success-card {
+    background: var(--white);
+    border-radius: 28px;
+    border: 4px solid #FFD700;
+    padding: 28px 24px;
+    text-align: center;
+    width: 100%;
+    max-width: 320px;
+    animation: popIn 0.4s cubic-bezier(0.175,0.885,0.32,1.275);
+  }
+  .success-ico { font-size: 56px; line-height: 1; margin-bottom: 10px; }
+  .success-title { font-family: 'Fredoka One', cursive; font-size: 30px; color: var(--pink); margin-bottom: 6px; }
+  .success-sub { font-size: 13px; color: #888; font-weight: 700; margin-bottom: 8px; line-height: 1.5; }
+  .success-sols { display: flex; flex-direction: column; gap: 5px; margin-bottom: 16px; }
+  .success-sol-item {
+    background: var(--green-light);
+    border: 1.5px solid var(--green-border);
+    border-radius: 10px;
+    padding: 5px 10px;
+    font-family: 'Fredoka One', cursive;
+    font-size: 13px;
+    color: var(--dark);
+    text-align: left;
+  }
+  .success-btns { display: flex; flex-direction: column; gap: 8px; }
+  .btn-next {
+    background: var(--pink);
+    color: var(--white);
+    border: none;
+    border-radius: 16px;
+    padding: 14px;
+    font-family: 'Fredoka One', cursive;
+    font-size: 20px;
+    cursor: pointer;
+    box-shadow: 0 4px 0 #CC3070;
+  }
+  .btn-next:active { transform: translateY(4px); box-shadow: none; }
+  .btn-menu {
+    background: transparent;
+    color: var(--purple);
+    border: 2px solid var(--purple-light);
+    border-radius: 16px;
+    padding: 12px;
+    font-family: 'Fredoka One', cursive;
+    font-size: 16px;
+    cursor: pointer;
+  }
+
+  /* toast */
+  .toast {
+    position: absolute;
+    bottom: 120px;
+    left: 50%;
+    transform: translateX(-50%);
+    color: var(--white);
+    font-family: 'Fredoka One', cursive;
+    font-size: 15px;
+    padding: 8px 20px;
+    border-radius: 20px;
+    white-space: nowrap;
+    pointer-events: none;
+    z-index: 50;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.18);
+  }
+  @keyframes toastAnim {
+    0%   { opacity:0; bottom:100px; }
+    15%  { opacity:1; bottom:120px; }
+    70%  { opacity:1; bottom:120px; }
+    100% { opacity:0; bottom:140px; }
+  }
+
+  @keyframes popIn { 0%{transform:scale(0.5);opacity:0} 100%{transform:scale(1);opacity:1} }
+  @keyframes wgl { 0%{transform:rotate(0)} 30%{transform:rotate(-10deg)} 70%{transform:rotate(10deg)} 100%{transform:rotate(0)} }
+  @keyframes pulse { 0%{transform:scale(1)} 50%{transform:scale(1.12)} 100%{transform:scale(1)} }
+</style>
+</head>
+<body>
+
+<!-- SCREEN 1: MENU -->
+<div id="screen-menu" class="screen active">
+  <div class="menu-header">
+    <span class="menu-emoji">🧮</span>
+    <div class="menu-logo">Play and Learn Italia</div>
+    <div class="menu-title">La Calcolatrice Rotta</div>
+    <div class="menu-sub">Trova 3 modi diversi per fare il numero!</div>
+  </div>
+  <div class="menu-body">
+    <div class="score-preview">
+      <div class="score-box-mini">
+        <span class="score-box-mini-lbl">Punteggio</span>
+        <span class="score-box-mini-val" id="menu-score">0</span>
+      </div>
+      <div class="score-box-mini">
+        <span class="score-box-mini-lbl">Sfide vinte</span>
+        <span class="score-box-mini-val" id="menu-done">0</span>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title">Scegli il livello</div>
+      <div class="level-cards">
+        <div class="level-card selected" data-level="1" onclick="selectLevel(1)">
+          <span class="level-icon">🌱</span>
+          <div class="level-info">
+            <div class="level-name">Facile</div>
+            <div class="level-desc">2 tasti rotti · solo + e −</div>
+          </div>
+        </div>
+        <div class="level-card" data-level="2" onclick="selectLevel(2)">
+          <span class="level-icon">🔥</span>
+          <div class="level-info">
+            <div class="level-name">Medio</div>
+            <div class="level-desc">3 tasti rotti · + − × ÷</div>
+          </div>
+        </div>
+        <div class="level-card" data-level="3" onclick="selectLevel(3)">
+          <span class="level-icon">⚡</span>
+          <div class="level-info">
+            <div class="level-name">Difficile</div>
+            <div class="level-desc">4 tasti rotti · tutte le operazioni</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title">Numeri fino a</div>
+      <div class="range-pills">
+        <div class="range-pill selected" data-range="20" onclick="selectRange(20)">
+          <span class="range-pill-num">20</span>
+          <span class="range-pill-lbl">facile</span>
+        </div>
+        <div class="range-pill" data-range="50" onclick="selectRange(50)">
+          <span class="range-pill-num">50</span>
+          <span class="range-pill-lbl">medio</span>
+        </div>
+        <div class="range-pill" data-range="100" onclick="selectRange(100)">
+          <span class="range-pill-num">100</span>
+          <span class="range-pill-lbl">grande</span>
+        </div>
+        <div class="range-pill" data-range="999" onclick="selectRange(999)">
+          <span class="range-pill-num">999</span>
+          <span class="range-pill-lbl">esperto</span>
+        </div>
+      </div>
+    </div>
+
+    <button class="start-btn" onclick="startGame()">Inizia a giocare! 🎲</button>
+  </div>
+</div>
+
+<!-- SCREEN 2: GAME -->
+<div id="screen-game" class="screen hidden-right">
+  <!-- top bar -->
+  <div class="game-topbar">
+    <button class="back-btn" onclick="goMenu()">←</button>
+    <div class="topbar-info">
+      <div class="topbar-target-lbl">Trova questo numero</div>
+      <div class="topbar-target" id="topbar-target">—</div>
+    </div>
+    <div class="topbar-right">
+      <div class="topbar-score" id="topbar-score">0 pt</div>
+      <div class="topbar-badge" id="topbar-badge">entro il 20</div>
+    </div>
+  </div>
+
+  <div class="game-body">
+    <!-- info row -->
+    <div class="info-row">
+      <div class="broken-mini">
+        <div class="broken-mini-lbl">🔧 Rotti:</div>
+        <div class="broken-pills-row" id="broken-pills-row"></div>
+      </div>
+      <div class="sols-mini">
+        <div class="sols-mini-lbl">Soluzioni</div>
+        <div class="sol-dots">
+          <div class="sol-dot" id="dot-1">1</div>
+          <div class="sol-dot" id="dot-2">2</div>
+          <div class="sol-dot" id="dot-3">3</div>
+        </div>
+        <div class="prog-bar-wrap">
+          <div class="prog-bar" id="prog-bar"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- solutions list -->
+    <div class="sol-list" id="sol-list"></div>
+
+    <!-- display -->
+    <div class="calc-display">
+      <div class="disp-expr" id="disp-expr"></div>
+      <div class="disp-val" id="disp-val">0</div>
+    </div>
+
+    <!-- keypad -->
+    <div class="keypad" id="keypad"></div>
+    <div class="key-new" onclick="nextChallenge()">Nuova sfida 🎲</div>
+  </div>
+
+  <!-- success overlay -->
+  <div class="success-overlay" id="success-overlay">
+    <div class="success-card">
+      <div class="success-ico" id="success-ico">🎉</div>
+      <div class="success-title">GRANDE!</div>
+      <div class="success-sub" id="success-sub">Hai trovato 3 modi diversi!</div>
+      <div class="success-sols" id="success-sols"></div>
+      <div class="success-btns">
+        <button class="btn-next" onclick="nextChallenge()">Prossima sfida! 🎲</button>
+        <button class="btn-menu" onclick="goMenu()">← Menu principale</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Audio ──
+let audioCtx = null;
+function getCtx(){
+  if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+  if(audioCtx.state==='suspended') audioCtx.resume();
+  return audioCtx;
+}
+function playTone(freq,type,t0,dur,gain,ctx){
+  const o=ctx.createOscillator(), g=ctx.createGain();
+  o.connect(g); g.connect(ctx.destination);
+  o.type=type; o.frequency.setValueAtTime(freq,t0);
+  g.gain.setValueAtTime(gain,t0);
+  g.gain.exponentialRampToValueAtTime(0.001,t0+dur);
+  o.start(t0); o.stop(t0+dur);
+}
+function playSuccess(){
+  const ctx=getCtx(), now=ctx.currentTime;
+  [523.25,659.25,783.99,1046.50].forEach((f,i)=>playTone(f,'sine',now+i*0.12,0.35,0.4,ctx));
+  setTimeout(()=>{const c=getCtx(),n=c.currentTime;playTone(1200,'triangle',n,0.15,0.15,c);playTone(1500,'triangle',n+0.05,0.12,0.10,c);},480);
+}
+function playSolFound(n){
+  const ctx=getCtx(), now=ctx.currentTime;
+  const pairs=[[392,523],[523,659],[659,880]];
+  const p=pairs[Math.min(n-1,2)];
+  playTone(p[0],'sine',now,0.18,0.3,ctx);
+  playTone(p[1],'sine',now+0.15,0.22,0.35,ctx);
+}
+function playWrong(){
+  const ctx=getCtx(),now=ctx.currentTime;
+  const o=ctx.createOscillator(),g=ctx.createGain();
+  o.connect(g);g.connect(ctx.destination);
+  o.type='sine';o.frequency.setValueAtTime(300,now);
+  o.frequency.exponentialRampToValueAtTime(150,now+0.25);
+  g.gain.setValueAtTime(0.3,now);g.gain.exponentialRampToValueAtTime(0.001,now+0.25);
+  o.start(now);o.stop(now+0.25);
+}
+function playBroken(){
+  const ctx=getCtx(),now=ctx.currentTime;
+  [0,0.05,0.10].forEach(t=>playTone(180,'square',now+t,0.04,0.08,ctx));
+}
+
+// ── State ──
+const ALL_OPS=['+','-','×','÷'];
+const ALL_DIGITS=['0','1','2','3','4','5','6','7','8','9'];
+const NEEDED=3;
+let level=1, maxRange=20, score=0, done=0;
+let solutions=[], currentTarget=0, currentBroken=[];
+let usedTargets=new Set();
+let fullExpr='', currentNum='', justEvaled=false;
+
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=0|Math.random()*(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;}
+function brokenCount(l){return[0,2,3,4][l];}
+
+function genBroken(target,l){
+  const n=brokenCount(l);
+  const tD=new Set(String(target).split(''));
+  let out=shuffle(ALL_DIGITS.filter(d=>!tD.has(d)));
+  let ins=shuffle(ALL_DIGITS.filter(d=>tD.has(d)));
+  let ch=out.slice(0,n);
+  if(ch.length<n) ch=ch.concat(ins.slice(0,Math.max(0,ins.length-1))).slice(0,n);
+  return ch;
+}
+
+function pickTarget(){
+  let pool=[];
+  for(let i=2;i<=maxRange;i++) if(!usedTargets.has(i)) pool.push(i);
+  if(!pool.length){usedTargets.clear();for(let i=2;i<=maxRange;i++) pool.push(i);}
+  return shuffle(pool)[0];
+}
+
+function newChallenge(){
+  currentTarget=pickTarget(); usedTargets.add(currentTarget);
+  currentBroken=genBroken(currentTarget,level); solutions=[];
+}
+
+// ── Menu nav ──
+function selectLevel(l){
+  level=l;
+  document.querySelectorAll('.level-card').forEach(c=>{
+    c.classList.toggle('selected', parseInt(c.dataset.level)===l);
+  });
+}
+function selectRange(r){
+  maxRange=r;
+  document.querySelectorAll('.range-pill').forEach(p=>{
+    p.classList.toggle('selected', parseInt(p.dataset.range)===r);
+  });
+}
+
+function goMenu(){
+  document.getElementById('screen-menu').className='screen active';
+  document.getElementById('screen-game').className='screen hidden-right';
+  document.getElementById('menu-score').textContent=score;
+  document.getElementById('menu-done').textContent=done;
+}
+
+function startGame(){
+  usedTargets.clear();
+  newChallenge();
+  renderGame();
+  document.getElementById('screen-menu').className='screen hidden-left';
+  document.getElementById('screen-game').className='screen active';
+}
+
+// ── Render game ──
+function renderGame(){
+  document.getElementById('topbar-target').textContent=currentTarget;
+  document.getElementById('topbar-score').textContent=score+' pt';
+  document.getElementById('topbar-badge').textContent='entro il '+maxRange;
+
+  // broken pills
+  const bpr=document.getElementById('broken-pills-row');
+  bpr.innerHTML='';
+  currentBroken.forEach(k=>{
+    const p=document.createElement('div');
+    p.className='broken-pill-sm';
+    p.textContent=k;
+    bpr.appendChild(p);
+  });
+
+  // keypad
+  renderKeypad();
+  hardReset();
+  updateSolList();
+  updateDots();
+  document.getElementById('success-overlay').className='success-overlay';
+}
+
+const BTN_LAYOUT=[
+  {k:'7',t:'n'},{k:'8',t:'n'},{k:'9',t:'n'},{k:'÷',t:'o'},
+  {k:'4',t:'n'},{k:'5',t:'n'},{k:'6',t:'n'},{k:'×',t:'o'},
+  {k:'1',t:'n'},{k:'2',t:'n'},{k:'3',t:'n'},{k:'-',t:'o'},
+  {k:'C',t:'c'},{k:'0',t:'n'},{k:'⌫',t:'d'},{k:'+',t:'o'},
+  {k:'=',t:'e'}
+];
+
+function renderKeypad(){
+  const kp=document.getElementById('keypad');
+  kp.innerHTML='';
+  BTN_LAYOUT.forEach(({k,t})=>{
+    const brk=(t==='n')&&currentBroken.includes(k);
+    const btn=document.createElement('button');
+    btn.textContent=k;
+    if(t==='e') btn.style.gridColumn='span 2';
+    let cls='key ';
+    if(brk)       cls+='key-brk';
+    else if(t==='o') cls+='key-op';
+    else if(t==='e') cls+='key-eq';
+    else if(t==='c') cls+='key-clear';
+    else if(t==='d') cls+='key-del';
+    else             cls+='key-num';
+    btn.className=cls;
+    btn.addEventListener('click',()=>handleBtn(k,brk));
+    kp.appendChild(btn);
+  });
+}
+
+// ── Calc logic ──
+function handleBtn(k,brk){
+  if(brk){ playBroken(); wiggle(k); return; }
+  document.getElementById('disp-val').style.color='';
+  if(k==='C'){hardReset();return;}
+  if(k==='⌫'){
+    if(justEvaled){hardReset();return;}
+    if(currentNum.length>0) currentNum=currentNum.slice(0,-1);
+    else if(fullExpr.length>0) fullExpr=fullExpr.slice(0,-1);
+    updateDisp();return;
+  }
+  if(ALL_OPS.includes(k)){
+    if(justEvaled) justEvaled=false;
+    if(currentNum!=='') fullExpr+=currentNum;
+    currentNum='';
+    if(fullExpr===''&&k!=='-') return;
+    if(fullExpr.length>0&&ALL_OPS.includes(fullExpr.slice(-1))) fullExpr=fullExpr.slice(0,-1);
+    fullExpr+=k;
+    updateDisp();return;
+  }
+  if(k==='='){evaluate();return;}
+  if(justEvaled){fullExpr='';currentNum='';justEvaled=false;}
+  if(k==='.'&&currentNum.includes('.')) return;
+  if(k==='0'&&currentNum==='0') return;
+  if(currentNum==='0'&&k!=='.') currentNum='';
+  currentNum+=k;
+  updateDisp();
+}
+
+function updateDisp(){
+  document.getElementById('disp-expr').textContent=fullExpr+currentNum||'';
+  const dv=document.getElementById('disp-val');
+  dv.style.color='';
+  dv.textContent=currentNum!=='' ? currentNum : (fullExpr.split(/(?<=[0-9])[+\-×÷]/).pop()||'0');
+}
+
+function hardReset(){
+  fullExpr='';currentNum='';justEvaled=false;
+  document.getElementById('disp-expr').textContent='';
+  document.getElementById('disp-val').textContent='0';
+  document.getElementById('disp-val').style.color='';
+}
+
+function evaluate(){
+  let ex=fullExpr+currentNum;
+  if(!ex) return;
+  if(ALL_OPS.includes(ex.slice(-1))) ex=ex.slice(0,-1);
+  if(!ex) return;
+  let ev=ex.replace(/×/g,'*').replace(/÷/g,'/');
+  let res;
+  try{ res=Function('"use strict";return('+ev+')')(); }
+  catch(e){ showToast('Espressione non valida!','#E74C3C'); return; }
+  const r=Math.round(res*10000)/10000;
+  document.getElementById('disp-expr').textContent=ex+' =';
+  const dv=document.getElementById('disp-val');
+  dv.textContent=r;
+
+  if(Math.abs(r-currentTarget)<0.0001){
+    dv.style.color='#3AA85C';
+    const norm=ex.replace(/\s/g,'');
+    if(solutions.some(s=>s.norm===norm)){
+      dv.style.color='#E07A00';
+      showToast('Già trovata! Prova diverso 😅','#E07A00');
+      setTimeout(()=>hardReset(),1000);return;
+    }
+    solutions.push({expr:ex,norm});
+    const n=solutions.length;
+    if(n>=NEEDED){ playSuccess(); }
+    else { playSolFound(n); }
+    const msgs=['🎵 Primo modo trovato!','🎶 Secondo! Ancora uno!','🎉 Terzo! Fantastico!','⭐ Quarto! Genio!'];
+    showToast(msgs[Math.min(n-1,3)],'#3AA85C');
+    updateSolList(); updateDots();
+    justEvaled=true;
+    setTimeout(()=>hardReset(),900);
+    if(n>=NEEDED){
+      score+=10+level*5+Math.floor(maxRange/20); done++;
+      document.getElementById('topbar-score').textContent=score+' pt';
+      setTimeout(()=>showSuccess(),1000);
+    }
+  } else {
+    dv.style.color='#E74C3C';
+    playWrong();
+    showToast('Non fa '+currentTarget+'! Riprova 💪','#E74C3C');
+    justEvaled=true;
+    setTimeout(()=>hardReset(),1100);
+  }
+}
+
+function wiggle(k){
+  const btns=[...document.querySelectorAll('.key-brk')];
+  const b=btns.find(x=>x.textContent===k);
+  if(b){ b.style.animation='wgl 0.3s ease'; setTimeout(()=>b.style.animation='',300); }
+}
+
+function showToast(msg,bg){
+  const old=document.querySelector('.toast');if(old)old.remove();
+  const t=document.createElement('div');
+  t.className='toast';
+  t.style.background=bg;
+  t.textContent=msg;
+  t.style.animation='toastAnim 2s ease forwards';
+  document.getElementById('screen-game').appendChild(t);
+  setTimeout(()=>t.remove(),2000);
+}
+
+function updateSolList(){
+  const list=document.getElementById('sol-list');
+  list.innerHTML='';
+  for(let i=1;i<=NEEDED;i++){
+    const s=solutions[i-1];
+    const row=document.createElement('div');
+    row.className='sol-row'+(s?' filled':'');
+    const num=document.createElement('div');
+    num.className='sol-n'; num.textContent=i;
+    row.appendChild(num);
+    if(s){
+      const expr=document.createElement('div');
+      expr.className='sol-expr-txt';
+      expr.textContent=s.expr+' = '+currentTarget;
+      const chk=document.createElement('div');
+      chk.className='sol-chk'; chk.textContent='✓';
+      row.appendChild(expr); row.appendChild(chk);
+    } else {
+      const empty=document.createElement('div');
+      empty.className='sol-empty-txt'; empty.textContent="Scrivi un'espressione...";
+      row.appendChild(empty);
+    }
+    list.appendChild(row);
+  }
+}
+
+function updateDots(){
+  for(let i=1;i<=3;i++){
+    const d=document.getElementById('dot-'+i);
+    d.className='sol-dot'+(solutions[i-1]?' done':'');
+  }
+  document.getElementById('prog-bar').style.width=Math.min(solutions.length/NEEDED*100,100)+'%';
+}
+
+function showSuccess(){
+  const icos=['🎉','🌟','🏆','🎊','⭐'];
+  document.getElementById('success-ico').textContent=icos[0|Math.random()*5];
+  document.getElementById('success-sub').textContent='Hai trovato '+solutions.length+' modi per fare '+currentTarget+'!';
+  const ss=document.getElementById('success-sols');
+  ss.innerHTML='';
+  solutions.forEach(s=>{
+    const d=document.createElement('div');
+    d.className='success-sol-item';
+    d.textContent='✓  '+s.expr+' = '+currentTarget;
+    ss.appendChild(d);
+  });
+  document.getElementById('success-overlay').className='success-overlay show';
+}
+
+function nextChallenge(){
+  document.getElementById('success-overlay').className='success-overlay';
+  newChallenge(); renderGame();
+}
+</script>
+</body>
+</html>
